@@ -1,0 +1,85 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\insn}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title{Xtopo: an engineering record of four instructions for binary-image counts on NEORV32}
+
+\author{\IEEEauthorblockN{Felipe Thomaz Pedroni}
+\IEEEauthorblockA{Founder, ExtenSilica\\
+S\~ao Paulo, Brazil\\
+felipe.pedroni@extensilica.com}}
+
+\maketitle
+
+\begin{abstract}
+This document records a measurement. It does not claim a new property of binary images. The foreground count \(n\), the horizontal and vertical neighbor counts \(e_h\) and \(e_v\), and the \(2\times 2\) square count \(f\) are the local quantities in S.~B.~Gray, ``Local Properties of Binary Images in Two Dimensions,'' IEEE Transactions on Computers, vol.~C-20, no.~5, pp.~551--561, May 1971. Chi and the perimeter are computed in software, \(\chi = n - e_h - e_v + f\) and perimeter \(= 4n - 2(e_h + e_v)\). US7027649B1, ``Computing the Euler number of a binary image,'' is a later hardware treatment of the Euler number; this unit does not implement that organization. On the ExtenSilica harness, one \(64\times 46\) frame takes 48{,}000 cycles in the fused software kernel and 10{,}096 cycles with the four instructions, after an empty call of 34 cycles on both sides. At the measured Fmax the same frame takes 4.1 times less time. The unit adds 654 LUT4, 535 flip-flops and 2 block RAMs on a Lattice ECP5-45k, and the median Fmax falls from 81.39\,MHz to 70.45\,MHz, a loss of 13\%.
+\end{abstract}
+
+\section{What was built}
+Four R-type instructions use CUSTOM-0 with \insn{funct7} = 0. \insn{tp.cfg} (\insn{funct3} 000) takes the width, clamped at 1024, and the threshold, and clears the four counters. \insn{tp.px8} (001) takes eight grayscale pixels; a pixel is foreground when its value is greater than or equal to the threshold. \insn{tp.eol} (011) closes the row. \insn{tp.get} (100) returns \(n\), \(e_h\), \(e_v\) or \(f\). It does not return \(\chi\) or the perimeter.
+
+\insn{funct3} 010 is reserved for a future \insn{tp.bits}, which would take 64 already-binary pixels. That instruction is not implemented. An issue of it does not complete. No number in this report includes it.
+
+\section{The two programs}
+The harness compares 24 output bytes, six little-endian words: \(n\), \(e_h\), \(e_v\), \(f\), \(\chi\), perimeter. Both programs call the same store. The software kernel computes the four counts with a SWAR compare and an explicit multiply, then \(\chi\) and the perimeter. The extension kernel reads the four counts with \insn{tp.get} of selectors 0, 1, 2 and 3, then uses that same store. The run passes only when all six values match. On the measured \(64\times 46\) crop at threshold 156 the six values are 1221, 1120, 1139, 1043, \(\chi = 5\) and perimeter 366.
+
+The core is the same on both sides: RV32IMC with Zicsr and Zifencei, no Zbb, the fast shifter, caches off, on NEORV32. The reference time uses the Fmax of that core without the unit. The extension time uses the Fmax of the core with the unit.
+
+\section{Measurement}
+The place-and-route is the open ECP5 flow, device 45k, package CABGA381, speed grade 6, five seeds when the first three differ by more than 2\,MHz. The base core, without the unit, is the core already used for the other four extensions: 3233 LUT4, 1504 flip-flops, 12 DP16KD, median Fmax 81.39\,MHz, range 73.78--81.91. It was not placed again for this report. The core with the unit measures 3887 LUT4, 2039 flip-flops and 14 DP16KD. The deltas are +654 LUT4, +535 flip-flops and +2 block RAMs. The five seeds are 72.11, 66.62, 69.83, 71.01 and 70.45\,MHz. The median is 70.45\,MHz and the range is 66.62--72.11. The median gap is larger than the wider seed span, so the frequency loss is reported as \((81.39 - 70.45) / 81.39 = 13\%\).
+
+\begin{table}[t]
+\caption{One \(64\times 46\) frame. Cycles are the window minus the empty call.}
+\label{tab:meas}
+\centering
+\begin{tabular}{lrr}
+\toprule
+ & Software & Xtopo \\
+\midrule
+Cycles & 48{,}000 & 10{,}096 \\
+Empty call & 34 & 34 \\
+Fmax (MHz) & 81.39 & 70.45 \\
+Time (\(\mu\)s) & 589.753 & 143.307 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The time ratio is \(4.12\). The catalog card rounds that gain to one decimal, \(4.1\times\).
+
+\section{Frames that were not executed}
+The \(512\times 512\) and \(1024\times 1024\) shares below scale the measured per-pixel rate by the pixel count and by 10 or 30 frames per second, and divide by the Fmax of that side. The harness memory holds the \(64\times 46\) frame and does not hold either of those frames. A share above 100\% does not fit the real-time budget.
+
+\begin{table}[t]
+\caption{Share of the core, extrapolated from the \(64\times 46\) frame.}
+\label{tab:share}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Setting & Software & Xtopo \\
+\midrule
+\(512^{2}\) at 10\,fps & 52.5\% & 12.8\% \\
+\(512^{2}\) at 30\,fps & 157.5\% & 38.3\% \\
+\(1024^{2}\) at 10\,fps & 210.1\% & 51.0\% \\
+\(1024^{2}\) at 30\,fps & 630.2\% & 153.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{How the numbers were taken}
+The program, the unit and the \(64\times 46\) image are the package \texttt{xtopo} 0.1.0. The server check builds that package inside the toolchain image and runs the standard harness. The card on the site is filled from that run. The cycle counts on the card are the window minus the empty call, and the empty call is stated beside them. The base-core area and Fmax are the existing measurement of the core without a custom unit; that core was not synthesized again.
+
+\begin{thebibliography}{1}
+\bibitem{gray1971}
+S.~B. Gray, ``Local Properties of Binary Images in Two Dimensions,'' \emph{IEEE Transactions on Computers}, vol.~C-20, no.~5, pp.~551--561, May 1971.
+\bibitem{us7027649}
+T.~Acharya, B.~B. Bhattacharya, A.~Bishnu, M.~K. Kundu, and C.~A. Murthy, ``Computing the Euler number of a binary image,'' U.S. Patent 7{,}027{,}649, Apr. 11, 2006.
+\end{thebibliography}
+
+\end{document}
