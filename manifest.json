@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "description": "Four instructions for the foreground count, neighbor counts and 2x2 squares of one binary image. Chi and the perimeter are software. tp.bits was not measured.",
   "author": "ExtenSilica",
+  "authors": [
+    {
+      "name": "Felipe Thomaz Pedroni",
+      "country": "BR"
+    }
+  ],
   "isa": "RV32I",
   "entry": "python3 tests/model.py",
   "testEntry": "python3 tests/model.py",
