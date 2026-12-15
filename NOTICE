@@ -1,0 +1,13 @@
+Xtopo
+Copyright 2026 ExtenSilica
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+rtl/neorv32/neorv32_cpu_alu_cfu.vhd follows the Custom Functions Unit interface of the
+NEORV32 RISC-V processor (https://github.com/stnolting/neorv32, BSD-3-Clause).
+No NEORV32 source code is included in this package.
+
+The counts follow S. B. Gray, "Local Properties of Binary Images in Two Dimensions",
+IEEE Transactions on Computers, vol. C-20, no. 5, pp. 551-561, May 1971.
+US7027649B1, "Computing the Euler number of a binary image", is related work.
+This package does not claim either result as its own.

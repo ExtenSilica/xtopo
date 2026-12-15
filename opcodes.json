@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "instructions": [
+    {
+      "format": "R",
+      "mnemonic": "tp.cfg",
+      "opcode": "custom-0",
+      "funct3": "0b000",
+      "funct7": "0b0000000",
+      "operands": ["rd", "rs1", "rs2"],
+      "summary": "Configure a frame. rs1 is the width in pixels, clamped at 1024. rs2 is the threshold. Clears n, e_h, e_v and f. rd is x0."
+    },
+    {
+      "format": "R",
+      "mnemonic": "tp.px8",
+      "opcode": "custom-0",
+      "funct3": "0b001",
+      "funct7": "0b0000000",
+      "operands": ["rd", "rs1", "rs2"],
+      "summary": "Accept eight grayscale pixels. Pixel 0 is rs1[7:0] and pixel 4 is rs2[7:0]. Foreground when pixel >= threshold. rd is x0."
+    },
+    {
+      "format": "R",
+      "mnemonic": "tp.eol",
+      "opcode": "custom-0",
+      "funct3": "0b011",
+      "funct7": "0b0000000",
+      "operands": ["rd", "rs1", "rs2"],
+      "summary": "Close the row and keep it as the previous line. rd, rs1 and rs2 are x0."
+    },
+    {
+      "format": "R",
+      "mnemonic": "tp.get",
+      "opcode": "custom-0",
+      "funct3": "0b100",
+      "funct7": "0b0000000",
+      "operands": ["rd", "rs1", "rs2"],
+      "summary": "rd is n, e_h, e_v or f when rs1[1:0] is 0, 1, 2 or 3 and rs1[31:2] is 0. Chi and the perimeter are not returned."
+    }
+  ]
+}

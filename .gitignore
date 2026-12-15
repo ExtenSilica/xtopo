@@ -1,0 +1,4 @@
+*.o
+*.elf
+*.cf
+examples/neorv32/build/

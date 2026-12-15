@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: Xtopo
+message: "If you use this software, please cite it using the software DOI once the Zenodo draft is published."
+type: software
+authors:
+  - family-names: Pedroni
+    given-names: Felipe Thomaz
+    email: felipe.pedroni@extensilica.com
+    affiliation: ExtenSilica
+repository-code: "https://github.com/ExtenSilica/xtopo"
+license: Apache-2.0
+version: 0.1.0
+date-released: 2026-12-14

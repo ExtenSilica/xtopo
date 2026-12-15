@@ -1,0 +1,47 @@
+{
+  "name": "xtopo",
+  "version": "0.1.0",
+  "description": "Four instructions for the foreground count, neighbor counts and 2x2 squares of one binary image. Chi and the perimeter are software. tp.bits was not measured.",
+  "author": "ExtenSilica",
+  "isa": "RV32I",
+  "entry": "python3 tests/model.py",
+  "testEntry": "python3 tests/model.py",
+  "execution": {
+    "entry": "python3 tests/model.py",
+    "env": {},
+    "testEntry": "python3 tests/model.py"
+  },
+  "dependencies": {
+    "tools": []
+  },
+  "resolution": {
+    "mode": "host-dependent"
+  },
+  "targets": {
+    "neorv32": {
+      "rtl": "rtl/neorv32/neorv32_cpu_alu_cfu.vhd",
+      "isa": "rv32imc_zicsr_zifencei",
+      "status": "working",
+      "notes": "Drop-in NEORV32 CFU. The measured program is examples/neorv32."
+    }
+  },
+  "keywords": [
+    "risc-v",
+    "extension",
+    "binary-image",
+    "euler",
+    "neorv32",
+    "vhdl",
+    "fpga",
+    "xtopo"
+  ],
+  "license": "Apache-2.0",
+  "repository": "https://github.com/ExtenSilica/xtopo",
+  "homepage": null,
+  "standardStatus": "custom",
+  "authority": "ExtenSilica",
+  "checksums": {
+    "payload": "sha256:b9aead7b1ff4cd38e364cb69887cf9c81702498bb54f2d0a1841a66efb8fcc37",
+    "archive": ""
+  }
+}
