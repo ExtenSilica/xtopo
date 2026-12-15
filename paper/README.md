@@ -1,3 +1,5 @@
 # Report
 
-`xtopo-report.pdf` is the engineering record of the server measurement. It does not claim a new algorithm. `main.tex` is an earlier draft and is not the text of that PDF.
+`xtopo-report.pdf` is the engineering preprint of the server measurement, in the
+same form as the four ExtenSilica preprints. It does not claim a new algorithm.
+`main.tex` and `refs.bib` are the sources of that PDF.

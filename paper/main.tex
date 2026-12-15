@@ -1,15 +1,22 @@
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage[T1]{fontenc}
-\usepackage{amsmath}
+\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{listings}
 \usepackage[hidelinks]{hyperref}
+\usepackage{cite}
 
+\definecolor{xgray}{HTML}{52514E}
+\lstset{showstringspaces=false,basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,frame=none,xleftmargin=0.5em,aboveskip=3pt,belowskip=3pt}
 \newcommand{\insn}[1]{\texttt{#1}}
 
 \begin{document}
 
-\title{Xtopo: an engineering record of four instructions for binary-image counts on NEORV32}
+\title{Xtopo: Four Instructions for Binary-Image Counts on a Small RISC-V Core}
 
 \author{\IEEEauthorblockN{Felipe Thomaz Pedroni}
 \IEEEauthorblockA{Founder, ExtenSilica\\
@@ -19,67 +26,221 @@ felipe.pedroni@extensilica.com}}
 \maketitle
 
 \begin{abstract}
-This document records a measurement. It does not claim a new property of binary images. The foreground count \(n\), the horizontal and vertical neighbor counts \(e_h\) and \(e_v\), and the \(2\times 2\) square count \(f\) are the local quantities in S.~B.~Gray, ``Local Properties of Binary Images in Two Dimensions,'' IEEE Transactions on Computers, vol.~C-20, no.~5, pp.~551--561, May 1971. Chi and the perimeter are computed in software, \(\chi = n - e_h - e_v + f\) and perimeter \(= 4n - 2(e_h + e_v)\). US7027649B1, ``Computing the Euler number of a binary image,'' is a later hardware treatment of the Euler number; this unit does not implement that organization. On the ExtenSilica harness, one \(64\times 46\) frame takes 48{,}000 cycles in the fused software kernel and 10{,}096 cycles with the four instructions, after an empty call of 34 cycles on both sides. At the measured Fmax the same frame takes 4.1 times less time. The unit adds 654 LUT4, 535 flip-flops and 2 block RAMs on a Lattice ECP5-45k, and the median Fmax falls from 81.39\,MHz to 70.45\,MHz, a loss of 13\%.
+On a small RISC-V core, local counts of a binary image---the foreground count~$n$, the horizontal and vertical neighbor counts~$e_h$ and~$e_v$, and the $2\times 2$ square count~$f$---can spend a large share of the processor: the fused software rate measured in this work extrapolates to more than half of the core at 10\,fps on $512\times 512$, and to more than the whole core at 30\,fps or at $1024\times 1024$. From those four quantities, software forms the Euler characteristic $\chi = n - e_h - e_v + f$ and a perimeter. The quantities are not new: they are the local properties of S.~B.~Gray (1971), and a later patent computes an Euler number by another organization of the same kind of work. This paper records a measured Custom Functions Unit for NEORV32 that accumulates the four counts in hardware. On the ExtenSilica server, one $64\times 46$ frame takes 48{,}000 cycles in a fused software kernel and 10{,}096 cycles with the four instructions, after an empty call of 34 cycles on both sides. The time ratio is $4.1\times$. The unit adds 654 LUT4, 535 flip-flops and two block RAMs on a Lattice ECP5 LFE5U-45F. Five place-and-route seeds put the median Fmax at 70.45\,MHz (66.62--72.11) against 81.39\,MHz (73.78--81.91) without the unit, a loss of 13\%. The critical path of an earlier design sat at 36.57\,MHz; a width mask computed once at configuration raised it to the measured value. All RTL, software and tests are released as an open package.
 \end{abstract}
 
-\section{What was built}
-Four R-type instructions use CUSTOM-0 with \insn{funct7} = 0. \insn{tp.cfg} (\insn{funct3} 000) takes the width, clamped at 1024, and the threshold, and clears the four counters. \insn{tp.px8} (001) takes eight grayscale pixels; a pixel is foreground when its value is greater than or equal to the threshold. \insn{tp.eol} (011) closes the row. \insn{tp.get} (100) returns \(n\), \(e_h\), \(e_v\) or \(f\). It does not return \(\chi\) or the perimeter.
+\begin{IEEEkeywords}
+RISC-V, custom instructions, binary images, Euler number, FPGA, NEORV32, embedded vision
+\end{IEEEkeywords}
 
-\insn{funct3} 010 is reserved for a future \insn{tp.bits}, which would take 64 already-binary pixels. That instruction is not implemented. An issue of it does not complete. No number in this report includes it.
+% ------------------------------------------------------------------------------------------------
+\section{Introduction}
 
-\section{The two programs}
-The harness compares 24 output bytes, six little-endian words: \(n\), \(e_h\), \(e_v\), \(f\), \(\chi\), perimeter. Both programs call the same store. The software kernel computes the four counts with a SWAR compare and an explicit multiply, then \(\chi\) and the perimeter. The extension kernel reads the four counts with \insn{tp.get} of selectors 0, 1, 2 and 3, then uses that same store. The run passes only when all six values match. On the measured \(64\times 46\) crop at threshold 156 the six values are 1221, 1120, 1139, 1043, \(\chi = 5\) and perimeter 366.
+A binary image is the first reduction many embedded cameras make of a grayscale frame: every pixel is foreground or background by a threshold. From that bit plane, a vision pipeline often needs a few local counts before it can decide anything else. The foreground count~$n$, the count of horizontal neighbors~$e_h$, the count of vertical neighbors~$e_v$ and the count of filled $2\times 2$ squares~$f$ are enough to form the Euler characteristic
+\begin{equation}
+\chi = n - e_h - e_v + f
+\end{equation}
+and a perimeter
+\begin{equation}
+P = 4n - 2(e_h + e_v).
+\end{equation}
+Those formulas are local properties of binary images in the sense of Gray~\cite{gray1971}. A later United States patent computes an Euler number of a binary image by another organization of related work~\cite{us7027649}. This paper does not claim a new property of binary images. It records an instruction-set interface, its implementation as a NEORV32 Custom Functions Unit (CFU), and a measurement of that unit on a lean SoC.
 
-The core is the same on both sides: RV32IMC with Zicsr and Zifencei, no Zbb, the fast shifter, caches off, on NEORV32. The reference time uses the Fmax of that core without the unit. The extension time uses the Fmax of the core with the unit.
+The target is a small RISC-V core without a vector unit and with kilobytes of on-chip memory~\cite{neorv32,rs5}. On such a core a $512\times 512$ or $1024\times 1024$ frame does not fit in the measured data memory, but the fused software rate of a $64\times 46$ crop already shows that those counts can spend more than half of the processor at 10\,fps on $512\times 512$, and more than the whole processor at 30\,fps or at $1024\times 1024$ (Table~\ref{tab:share}). The contribution of this work is therefore not a new topology algorithm, but a measured CFU that retires the four counts on that class of core, together with the design path that raised the place-and-route Fmax from 36.57\,MHz to 70.45\,MHz.
 
-\section{Measurement}
-The place-and-route is the open ECP5 flow, device 45k, package CABGA381, speed grade 6, five seeds when the first three differ by more than 2\,MHz. The base core, without the unit, is the core already used for the other four extensions: 3233 LUT4, 1504 flip-flops, 12 DP16KD, median Fmax 81.39\,MHz, range 73.78--81.91. It was not placed again for this report. The core with the unit measures 3887 LUT4, 2039 flip-flops and 14 DP16KD. The deltas are +654 LUT4, +535 flip-flops and +2 block RAMs. The five seeds are 72.11, 66.62, 69.83, 71.01 and 70.45\,MHz. The median is 70.45\,MHz and the range is 66.62--72.11. The median gap is larger than the wider seed span, so the frequency loss is reported as \((81.39 - 70.45) / 81.39 = 13\%\).
+The paper is organized as follows. Section~\ref{sec:related} recalls the local counts and the CFU slot. Section~\ref{sec:ext} defines the four instructions. Section~\ref{sec:impl} describes the CFU and the RTL changes that moved the critical path. Section~\ref{sec:sw} states the software the gain is measured against. Section~\ref{sec:verif} lists the host checks. Section~\ref{sec:eval} reports the server measurement. Section~\ref{sec:limits} states what was not measured. Section~\ref{sec:artifacts} points to the package.
+
+% ------------------------------------------------------------------------------------------------
+\section{Background}
+\label{sec:related}
+
+\subsection{Local counts of a binary image}
+Gray derives area, perimeter and the Euler number as locally countable quantities on a binary lattice~\cite{gray1971}. On the square grid with 4-connected foreground and 8-connected background, two foreground pixels that touch only at a corner are two objects, and
+\[
+\chi = n - e_h - e_v + f
+\]
+is the Euler characteristic of that connectivity. The perimeter used in this record counts pixel edges on the boundary, including the edges of holes, and is obtained from the same four counts as $P = 4n - 2(e_h+e_v)$. US7027649B1, granted on 11~April~2006 to Acharya, Bhattacharya, Bishnu, Kundu and Murthy and assigned to Intel Corporation and the Indian Statistical Institute, computes an Euler number of a binary image by a different organization~\cite{us7027649}. The unit in this paper accumulates $n$, $e_h$, $e_v$ and $f$; it does not implement that patent.
+
+\subsection{Custom Functions Unit on NEORV32}
+The NEORV32~\cite{neorv32} exposes a Custom Functions Unit inside the ALU. R-type instructions in the CUSTOM opcode spaces are issued to the CFU with both source operands and a start pulse. The CFU returns a result with a \texttt{valid} signal. If \texttt{valid} never rises, the execution monitor aborts the instruction after $2^{9}=512$ cycles and raises an illegal-instruction exception. That timeout is the behavior of an encoding the CFU does not accept.
+
+% ------------------------------------------------------------------------------------------------
+\section{The Xtopo Extension}
+\label{sec:ext}
+
+\subsection{Programmer's model}
+Xtopo keeps four counters inside the CFU. Software configures the frame width and the threshold once, feeds eight grayscale pixels per instruction, closes each row, and reads the four counts. A pixel is foreground when its value is greater than or equal to the threshold. Chi and the perimeter are not returned by the CFU: the measured programs compute them in software from the four counts and write six little-endian words ($n$, $e_h$, $e_v$, $f$, $\chi$, $P$).
+
+\subsection{Encoding}
+All four measured instructions use the R-type format in CUSTOM-0 with $\textit{funct7} = 0$ (Fig.~\ref{fig:enc}). Table~\ref{tab:insns} lists the mnemonics. Width is clamped at 1024. \insn{tp.get} returns $n$, $e_h$, $e_v$ or $f$ for selectors 0--3; bits $31{:}2$ of \texttt{rs1} must be zero. \textit{funct3}~$010$ once held \insn{tp.bits}, which took 64 already-binary pixels in one instruction. That instruction was built in earlier rounds, added 1{,}414 LUT4 and 141 flip-flops, and did not raise the clock (median Fmax 36.52\,MHz with it against 37.25\,MHz without it). It was removed from this version to simplify the unit. In the measured RTL the encoding is not accepted: the CFU does not complete it, and the NEORV32 monitor raises an illegal-instruction exception after 512 cycles. No cycle, time or area number in Section~\ref{sec:eval} includes it.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.235cm,y=0.55cm,font=\scriptsize]
+  \foreach \a/\b/\name/\val/\hi/\lo in {0/7/funct7/0000000/31/25, 7/12/rs2/{}/24/20, 12/17/rs1/{}/19/15, 17/20/{\tiny funct3}/{op}/14/12, 20/25/rd/{}/11/7, 25/32/opcode/0001011/6/0}{
+    \draw[thick] (\a,0) rectangle (\b,1);
+    \node at ({(\a+\b)/2},0.5) {\name};
+    \node[anchor=south west,inner sep=1pt,text=xgray,font=\tiny] at (\a,1) {\hi};
+    \node[anchor=south east,inner sep=1pt,text=xgray,font=\tiny] at (\b,1) {\lo};
+    \node[anchor=north,inner sep=2pt] at ({(\a+\b)/2},0) {\texttt{\val}};
+  }
+  \node[anchor=north,inner sep=1pt,text=xgray,font=\tiny] at (28.5,-0.6) {CUSTOM-0};
+\end{tikzpicture}
+\caption{Xtopo instruction format (R-type, CUSTOM-0, $\textit{funct7}=0$).}
+\label{fig:enc}
+\end{figure}
 
 \begin{table}[t]
-\caption{One \(64\times 46\) frame. Cycles are the window minus the empty call.}
-\label{tab:meas}
+\caption{Measured Xtopo instructions}
+\label{tab:insns}
 \centering
-\begin{tabular}{lrr}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
 \toprule
- & Software & Xtopo \\
+Mnemonic & \textit{funct3} & Operation \\
 \midrule
-Cycles & 48{,}000 & 10{,}096 \\
-Empty call & 34 & 34 \\
-Fmax (MHz) & 81.39 & 70.45 \\
-Time (\(\mu\)s) & 589.753 & 143.307 \\
+\insn{tp.cfg} & 000 & width in \texttt{rs1}, threshold in \texttt{rs2}; clear counters \\
+\insn{tp.px8} & 001 & eight pixels; pixel 0 is \texttt{rs1[7:0]}, pixel 4 is \texttt{rs2[7:0]} \\
+\insn{tp.eol} & 011 & close the row \\
+\insn{tp.get} & 100 & return $n$, $e_h$, $e_v$ or $f$ for \texttt{rs1} $0..3$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The time ratio is \(4.12\). The catalog card rounds that gain to one decimal, \(4.1\times\).
+The same CUSTOM-0 / $\textit{funct7}=0$ space is published by Xcrcind~\cite{xcrcind}. \insn{tp.cfg}, \insn{tp.px8} and \insn{tp.get} collide with \insn{crc16m.b}, \insn{crc16m.h} and \insn{crc32.b}. The server check reports that overlap. The encodings were left as they are; a product that needs both units must relocate one of them.
 
-\section{Frames that were not executed}
-The \(512\times 512\) and \(1024\times 1024\) shares below scale the measured per-pixel rate by the pixel count and by 10 or 30 frames per second, and divide by the Fmax of that side. The harness memory holds the \(64\times 46\) frame and does not hold either of those frames. A share above 100\% does not fit the real-time budget.
+% ------------------------------------------------------------------------------------------------
+\section{Implementation}
+\label{sec:impl}
+
+\subsection{Datapath}
+The CFU is a drop-in replacement for \texttt{neorv32\_cpu\_alu\_cfu.vhd}. Eight 8-bit comparators binarize a \insn{tp.px8} group. Popcounts of the current bits, of horizontal pairs, of vertical pairs against the previous line, and of $2\times 2$ squares update the four counters. The previous line is held in a synchronous block RAM of 32 words of 64 bits (two DP16KD). \insn{tp.get} does not complete until a pending add has retired, so a back-to-back read after a feed returns the updated counts.
+
+\subsection{Design path}
+An earlier unit computed, for every pixel of a group, whether its column was still inside the configured width. That per-pixel width compare sat on the critical path. Three place-and-route seeds of that design gave a median Fmax of 36.57\,MHz (35.31--36.75). The previous line was already in EBR (two DP16KD) in that design. Holding it in flip-flops instead cost 9{,}749 LUT4 and 3{,}779 flip-flops on one seed and still ran at 35.92\,MHz. Moving the counter add to the next cycle left the clock at 36.52\,MHz. Splitting the \insn{tp.bits} popcount across two cycles did not raise it either. A register stage on the eight binarized bits of \insn{tp.px8} was never inserted: once the width path was fixed, seed~1 already met the 65\,MHz criterion.
+
+The measured unit computes the mask of the last group once at \insn{tp.cfg}: if the width is a multiple of eight the mask is \texttt{0xFF}, otherwise the low $(\textit{width}\bmod 8)$ bits. A remaining-group flag selects that mask on the last \insn{tp.px8} of the row. That change alone took the Fmax out of the 36\,MHz band. Five seeds give a median of 70.45\,MHz (66.62--72.11). On seed~1 the path is 13.87\,ns and starts at the previous-line EBR clock-to-$Q$.
+
+% ------------------------------------------------------------------------------------------------
+\section{Software reference}
+\label{sec:sw}
+
+The harness reference is one fused pass on the same core as the extension: RV32IMC with Zicsr and Zifencei, no Zbb, the fast shifter, caches off. Each read is four pixels. A SWAR add binarizes them, and one multiply joins the four foreground bits. Eight of those groups fill a 32-pixel word. Popcount is the SWAR sequence. Horizontal pairs, vertical pairs and $2\times 2$ squares are counted in that same pass. On the measured $64\times 46$ frame this takes 48{,}000 cycles after the empty call.
+
+On a separate $64\times 64$ crop, the same core, that explicit multiply was the fastest of the three joins that were timed: 65{,}231 cycles with the multiply, 68{,}865 cycles for the form GCC emitted from the C expression, and 77{,}057 cycles with shifts. A pixel-by-pixel count of the same four quantities, on that crop after it had already been binarized, took 391{,}354 cycles. The separate naive binarization of the same crop took 107{,}023 cycles, so the two passes together are 498{,}377. A stub that only retires a custom instruction, and is not Xtopo, sets a cycle ceiling of $5.29\times$ against the fused kernel on that crop. That ceiling is not the measured gain.
+
+% ------------------------------------------------------------------------------------------------
+\section{Verification}
+\label{sec:verif}
+
+A host model and the CFU trace agree on 63 images (252 reads of the four counts). Ten widths and heights---$(1\times 1)$, $(7\times 5)$, $(8\times 3)$, $(9\times 4)$, $(15\times 2)$, $(63\times 2)$, $(64\times 3)$, $(65\times 2)$, $(100\times 2)$ and $(1024\times 2)$---each at thresholds 0, 127, 128, 156 and 255, give fifty cases. Four fill patterns follow: a $10\times 2$ field of zeros at thresholds 0 and 1, a $10\times 2$ field of 255 at threshold 255, and an $11\times 6$ checkerboard at 128. Six single-pixel images at threshold 128 cover the four corners of a $9\times 4$, pixel $(63,1)$ of a $64\times 3$, and the only pixel of a $1\times 1$. The list ends with the $64\times 64$ crop at 156, its first three rows at threshold 1, and its first $13\times 5$ pixels at threshold 200. Widths that are not a multiple of eight are in that list. Chi and the perimeter are checked from the formulas, not from the CFU.
+
+The harness frame is the first 46 rows of that crop at threshold 156. Both programs write the six words; the harness compares all 24 bytes. The six values are 1221, 1120, 1139, 1043, $\chi=5$ and perimeter 366. Verilator 5.055 and GHDL 6.1.0 gave the same mailbox, checksum \texttt{0xb0813df0}.
+
+% ------------------------------------------------------------------------------------------------
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Setup}
+The numbers in this section are the ExtenSilica server record for package \texttt{xtopo} 0.1.0, job \texttt{aaf5f6e3c8164ac1}. Both functions run in one binary on the lean NEORV32 v1.13.8.2. The compiler, the simulators and the synthesis tools are the pinned set in Section~\ref{sec:artifacts}. One empty call costs 34 cycles and three retired instructions on both sides. The cycles in Table~\ref{tab:cycles} are already net of that empty call. Time is those net cycles divided by the median Fmax of the side named with the reading: the reference uses the SoC without the CFU, the extension uses the SoC with it. The same check synthesized and placed both SoCs, five seeds each. The base seeds are 79.00, 81.59, 73.78, 81.39 and 81.91\,MHz, the same values already on record for that core.
+
+\subsection{Performance}
+Table~\ref{tab:cycles} is the whole call. After the empty call the cycle ratio is $48{,}000/10{,}096 = 4.75$ and the time ratio is $589.753/143.307 = 4.12$. The catalog card rounds the time ratio to one decimal: $4.1\times$.
 
 \begin{table}[t]
-\caption{Share of the core, extrapolated from the \(64\times 46\) frame.}
+\caption{One $64\times 46$ frame. Cycles are the window minus the empty call.}
+\label{tab:cycles}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Cycles & Time ($\mu$s) \\
+\midrule
+Fused software & 48{,}000 & 589.753 \\
+\textbf{Xtopo} & \textbf{10{,}096} & \textbf{143.307} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Area and timing}
+Table~\ref{tab:area} is the lean SoC. Xtopo adds 654 LUT4, 535 flip-flops and two block RAMs. The median clock falls from 81.39\,MHz to 70.45\,MHz. The gap of 10.94\,MHz is larger than the wider seed span of 8.13\,MHz, so the loss is reported as $(81.39-70.45)/81.39 = 13\%$.
+
+\begin{table}[t]
+\caption{Lean NEORV32 SoC on a Lattice ECP5 LFE5U-45F, CABGA381, speed 6. Five seeds.}
+\label{tab:area}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Variant & LUT4 & FF & EBR & DSP & Median & Range (MHz) \\
+\midrule
+No extension & 3{,}233 & 1{,}504 & 12 & 4 & 81.39 & 73.78--81.91 \\
+\textbf{Xtopo} & \textbf{3{,}887} & \textbf{2{,}039} & \textbf{14} & \textbf{4} & \textbf{70.45} & \textbf{66.62--72.11} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Core share}
+Table~\ref{tab:share} scales the measured per-pixel rate of the $64\times 46$ frame. Neither $512\times 512$ nor $1024\times 1024$ was placed in memory or executed. A share above 100\% does not fit the real-time budget.
+
+\begin{table}[t]
+\caption{Extrapolated share of the core from the $64\times 46$ frame}
 \label{tab:share}
 \centering
-\begin{tabular}{lrr}
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
 \toprule
 Setting & Software & Xtopo \\
 \midrule
-\(512^{2}\) at 10\,fps & 52.5\% & 12.8\% \\
-\(512^{2}\) at 30\,fps & 157.5\% & 38.3\% \\
-\(1024^{2}\) at 10\,fps & 210.1\% & 51.0\% \\
-\(1024^{2}\) at 30\,fps & 630.2\% & 153.1\% \\
+$512^{2}$ at 10\,fps & 52.5\% & 12.8\% \\
+$512^{2}$ at 30\,fps & 157.5\% & 38.3\% \\
+$1024^{2}$ at 10\,fps & 210.1\% & 51.0\% \\
+$1024^{2}$ at 30\,fps & 630.2\% & 153.1\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{How the numbers were taken}
-The program, the unit and the \(64\times 46\) image are the package \texttt{xtopo} 0.1.0. The server check builds that package inside the toolchain image and runs the standard harness. The card on the site is filled from that run. The cycle counts on the card are the window minus the empty call, and the empty call is stated beside them. The base-core area and Fmax are the existing measurement of the core without a custom unit; that core was not synthesized again.
+% ------------------------------------------------------------------------------------------------
+\section{Limitations}
+\label{sec:limits}
+The time measurement is one frame and one threshold. The fractions at $512\times 512$ and $1024\times 1024$ are linear extrapolations; those frames were not executed. Energy was not measured, and no board reading was taken. \insn{tp.bits} was built in earlier rounds (+1{,}414 LUT4, +141 flip-flops, no Fmax gain) and was removed from this version; the measured numbers do not include it. The encoding shares CUSTOM-0 with $\textit{funct7}=0$ with Xcrcind and must be relocated on a core that already uses that space. The unit accumulates the four Gray counts; it does not implement US7027649B1.
 
-\begin{thebibliography}{1}
-\bibitem{gray1971}
-S.~B. Gray, ``Local Properties of Binary Images in Two Dimensions,'' \emph{IEEE Transactions on Computers}, vol.~C-20, no.~5, pp.~551--561, May 1971.
-\bibitem{us7027649}
-T.~Acharya, B.~B. Bhattacharya, A.~Bishnu, M.~K. Kundu, and C.~A. Murthy, ``Computing the Euler number of a binary image,'' U.S. Patent 7{,}027{,}649, Apr. 11, 2006.
-\end{thebibliography}
+% ------------------------------------------------------------------------------------------------
+\section{How to reproduce}
+\label{sec:artifacts}
+The measurements in Section~\ref{sec:eval} are the record the ExtenSilica server keeps for this package, version 0.1.0, under the Apache-2.0 license.
+
+\begin{itemize}
+\item Repository: \url{https://github.com/ExtenSilica/xtopo} (commit \texttt{b39163dccb915fb25b68c2c3abaf0c67aea973b5}).
+\item Zenodo software, version 0.1.0: \href{https://doi.org/10.5281/zenodo.25222222}{10.5281/zenodo.25222222}.
+\end{itemize}
+
+The release \texttt{v0.1.0} of that repository still ships a two-page engineering record as \texttt{paper/xtopo-report.pdf}. This preprint replaces that record as the reference text for the measurement.
+
+A public run from a machine with \texttt{xsil}~0.3.1 and an account on the site is:
+\begin{lstlisting}
+xsil login
+xsil try --extension xtopo prog.c
+\end{lstlisting}
+The client prints \texttt{https://extensilica.com/try/<id>}. That address is the page of the result once the package is on the registry.
+
+The server uses one pinned toolchain. The core is NEORV32 commit \texttt{aed9ee48} (hardware version 1.13.8.2). The compiler is xPack riscv-none-elf-gcc 15.2.0-1. The simulators are Verilator 5.055, from oss-cad-suite 2026-12-10, and GHDL 6.1.0. Synthesis is GHDL 6.1.0 to Verilog, Yosys 0.71+230 and nextpnr-ecp5 0.11.1-152, on a Lattice ECP5 LFE5U-45F in a CABGA381 package, speed grade 6, with a 100\,MHz target and five placement seeds. The SoC is the lean one: RV32IMC, caches off, 16\,KB instruction memory, 8\,KB data memory, CLINT and UART0 on, and the other peripherals off. The reported time is the measured cycles minus one empty call, divided by the median Fmax of the side named with the reading.
+
+% ------------------------------------------------------------------------------------------------
+\section{Conclusion}
+On NEORV32 v1.13.8.2, one $64\times 46$ frame takes 10{,}096 cycles and 143.307\,$\mu$s with Xtopo, against 48{,}000 cycles and 589.753\,$\mu$s for the fused software on the same core. The time ratio is $4.1\times$. The unit adds 654 LUT4, 535 flip-flops and two block RAMs. Its median Fmax is 70.45\,MHz, with the five seeds between 66.62 and 72.11\,MHz, after a design path that moved the clock from 36.57\,MHz by replacing a per-pixel width compare with a mask computed at configuration. The four counts follow Gray; the paper does not claim a new image method. Future work covers a board measurement including energy, larger frames that fit in external memory, and a return of \insn{tp.bits} if a product needs 64 binary pixels in one instruction.
+
+% ------------------------------------------------------------------------------------------------
+\section*{Funding and Competing Interests}
+\emph{Funding.} This research was conducted independently by the author.
+
+\emph{Competing interests.} The author is the founder of ExtenSilica, which operates the registry through which the Xtopo package is distributed. The author declares no other competing interests related to this work.
+
+\section*{Acknowledgment}
+An AI assistant (Composer, Cursor) implemented the RTL and software, ran the simulations and syntheses, and drafted this manuscript under the author's direction. The author verified the results and is responsible for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
 
 \end{document}

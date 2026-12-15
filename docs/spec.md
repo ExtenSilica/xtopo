@@ -37,6 +37,6 @@ The platform harness declares `n_out = 24`. Each side writes six little-endian 3
 
 ## Not measured
 
-`tp.bits` would take 64 already-binary pixels in one instruction (`funct3` 010). The encoding is reserved. The unit does not implement it, a program that issues it does not complete, and no cycle count, time or area in this package includes it.
+`tp.bits` (`funct3` 010) took 64 already-binary pixels in one instruction. It was built in earlier design rounds (+1,414 LUT4, +141 flip-flops; Fmax 37.25 MHz without it and 36.52 MHz with it) and was removed from this version. A program that issues it in the present RTL does not complete. No cycle count, time or area published for this version includes it.
 
 The fractions of the core at 512×512 and 1024×1024 are linear extrapolations of the per-pixel rate of the 64×46 frame that fits in the measured memory. Those two frames were not placed in memory and were not executed.

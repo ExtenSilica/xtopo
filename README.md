@@ -16,9 +16,11 @@ This repository is an engineering record of that unit on NEORV32. It does not cl
 | `tp.eol` | 011 | closes the row |
 | `tp.get` | 100 | returns `n`, `e_h`, `e_v` or `f` for `rs1` 0..3 |
 
-`funct3` 010 is reserved for a future `tp.bits` (64 binary pixels in one instruction). This version does not implement it. The encoding does not complete, and it was not measured.
+`funct3` 010 once held `tp.bits` (64 binary pixels in one instruction). That unit was built in earlier design rounds (+1,414 LUT4, +141 flip-flops; Fmax 37.25 MHz without it and 36.52 MHz with it) and was removed from this version to simplify. The encoding does not complete in the present RTL.
 
-Full definition: [`docs/spec.md`](docs/spec.md).
+**DOI:** [10.5281/zenodo.25222222](https://doi.org/10.5281/zenodo.25222222) · **Paper:** [10.5281/zenodo.25222522](https://doi.org/10.5281/zenodo.25222522)
+
+Full definition: [`docs/spec.md`](docs/spec.md). The engineering record is [`paper/xtopo-report.pdf`](paper/xtopo-report.pdf); that preprint replaces the two-page record that shipped with release v0.1.0.
 
 ## What is in the package
 
