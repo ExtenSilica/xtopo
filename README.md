@@ -18,7 +18,7 @@ This repository is an engineering record of that unit on NEORV32. It does not cl
 
 `funct3` 010 once held `tp.bits` (64 binary pixels in one instruction). That unit was built in earlier design rounds (+1,414 LUT4, +141 flip-flops; Fmax 37.25 MHz without it and 36.52 MHz with it) and was removed from this version to simplify. The encoding does not complete in the present RTL.
 
-**DOI:** [10.5281/zenodo.25222222](https://doi.org/10.5281/zenodo.25222222) · **Paper:** [10.5281/zenodo.25386013](https://doi.org/10.5281/zenodo.25386013)
+**DOI:** [10.5281/zenodo.25222222](https://doi.org/10.5281/zenodo.25222222) · **Paper:** [10.5281/zenodo.25400624](https://doi.org/10.5281/zenodo.25400624)
 
 Full definition: [`docs/spec.md`](docs/spec.md). The engineering record is [`paper/xtopo-report.pdf`](paper/xtopo-report.pdf); that preprint replaces the two-page record that shipped with release v0.1.0.
 
@@ -41,6 +41,12 @@ Full definition: [`docs/spec.md`](docs/spec.md). The engineering record is [`pap
 - `xs_acc` issues `tp.cfg`, `tp.px8`, `tp.eol` and `tp.get` of selectors 0..3, then the same `store6`.
 
 The harness compares all 24 output bytes. The two sides match only when all six values match.
+
+## Results
+
+**4.1× faster** in time (ExtenSilica server, NEORV32 v1.13.8.2, ECP5 LFE5U-45F, five place-and-route seeds). One 64×46 frame takes 48,024 cycles with `xs_ref` and 10,120 cycles with `xs_acc`, both with an empty call of 34 cycles: 589.630 µs against 143.165 µs.
+
+Inside the same SoC, Xtopo adds **654 LUT4, 535 flip-flops and 2 block RAMs**. Median Fmax goes from 81.39 to 70.45 MHz (66.62–72.11), a loss of 13%.
 
 ## Use it on the NEORV32
 
