@@ -26,7 +26,7 @@ felipe.pedroni@extensilica.com}}
 \maketitle
 
 \begin{abstract}
-On a small RISC-V core, local counts of a binary image---the foreground count~$n$, the horizontal and vertical neighbor counts~$e_h$ and~$e_v$, and the $2\times 2$ square count~$f$---can spend a large share of the processor: the fused software rate measured in this work extrapolates to more than half of the core at 10\,fps on $512\times 512$, and to more than the whole core at 30\,fps or at $1024\times 1024$. From those four quantities, software forms the Euler characteristic $\chi = n - e_h - e_v + f$ and a perimeter. The quantities are not new: they are the local properties of S.~B.~Gray (1971), and a later patent computes an Euler number by another organization of the same kind of work. This paper records a measured Custom Functions Unit for NEORV32 that accumulates the four counts in hardware. On the ExtenSilica server, one $64\times 46$ frame takes 48{,}000 cycles in a fused software kernel and 10{,}096 cycles with the four instructions, after an empty call of 34 cycles on both sides. The time ratio is $4.1\times$. The unit adds 654 LUT4, 535 flip-flops and two block RAMs on a Lattice ECP5 LFE5U-45F. Five place-and-route seeds put the median Fmax at 70.45\,MHz (66.62--72.11) against 81.39\,MHz (73.78--81.91) without the unit, a loss of 13\%. The critical path of an earlier design sat at 36.57\,MHz; a width mask computed once at configuration raised it to the measured value. All RTL, software and tests are released as an open package.
+On a small RISC-V core, local counts of a binary image---the foreground count~$n$, the horizontal and vertical neighbor counts~$e_h$ and~$e_v$, and the $2\times 2$ square count~$f$---can spend a large share of the processor: the fused software rate measured in this work extrapolates to more than half of the core at 10\,fps on $512\times 512$, and to more than the whole core at 30\,fps or at $1024\times 1024$. From those four quantities, software forms the Euler characteristic $\chi = n - e_h - e_v + f$ and a perimeter. The quantities are not new: they are the local properties of S.~B.~Gray (1971), and a later patent computes an Euler number by another organization of the same kind of work. This paper records a measured Custom Functions Unit for NEORV32 that accumulates the four counts in hardware. On the ExtenSilica server, one $64\times 46$ frame takes 47{,}990 cycles in a fused software kernel and 10{,}086 cycles with the four instructions, after an empty call of 34 cycles on both sides. The time ratio is $4.1\times$. The unit adds 654 LUT4, 535 flip-flops and two block RAMs on a Lattice ECP5 LFE5U-45F. Five place-and-route seeds put the median Fmax at 70.45\,MHz (66.62--72.11) against 81.39\,MHz (73.78--81.91) without the unit, a loss of 13\%. The critical path of an earlier design sat at 36.57\,MHz; a width mask computed once at configuration raised it to the measured value. All RTL, software and tests are released as an open package.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -125,7 +125,7 @@ The measured unit computes the mask of the last group once at \insn{tp.cfg}: if 
 \section{Software reference}
 \label{sec:sw}
 
-The harness reference is one fused pass on the same core as the extension: RV32IMC with Zicsr and Zifencei, no Zbb, the fast shifter, caches off. Each read is four pixels. A SWAR add binarizes them, and one multiply joins the four foreground bits. Eight of those groups fill a 32-pixel word. Popcount is the SWAR sequence. Horizontal pairs, vertical pairs and $2\times 2$ squares are counted in that same pass. On the measured $64\times 46$ frame this takes 48{,}000 cycles after the empty call.
+The harness reference is one fused pass on the same core as the extension: RV32IMC with Zicsr and Zifencei, no Zbb, the fast shifter, caches off. Each read is four pixels. A SWAR add binarizes them, and one multiply joins the four foreground bits. Eight of those groups fill a 32-pixel word. Popcount is the SWAR sequence. Horizontal pairs, vertical pairs and $2\times 2$ squares are counted in that same pass. On the measured $64\times 46$ frame this takes 47{,}990 cycles after the empty call.
 
 On a separate $64\times 64$ crop, the same core, that explicit multiply was the fastest of the three joins that were timed: 65{,}231 cycles with the multiply, 68{,}865 cycles for the form GCC emitted from the C expression, and 77{,}057 cycles with shifts. A pixel-by-pixel count of the same four quantities, on that crop after it had already been binarized, took 391{,}354 cycles. The separate naive binarization of the same crop took 107{,}023 cycles, so the two passes together are 498{,}377. A stub that only retires a custom instruction, and is not Xtopo, sets a cycle ceiling of $5.29\times$ against the fused kernel on that crop. That ceiling is not the measured gain.
 
@@ -142,10 +142,10 @@ The harness frame is the first 46 rows of that crop at threshold 156. Both progr
 \label{sec:eval}
 
 \subsection{Setup}
-The numbers in this section are the ExtenSilica server record for package \texttt{xtopo} 0.1.0, job \texttt{aaf5f6e3c8164ac1}. Both functions run in one binary on the lean NEORV32 v1.13.8.2. The compiler, the simulators and the synthesis tools are the pinned set in Section~\ref{sec:artifacts}. One empty call costs 34 cycles and three retired instructions on both sides. The cycles in Table~\ref{tab:cycles} are already net of that empty call. Time is those net cycles divided by the median Fmax of the side named with the reading: the reference uses the SoC without the CFU, the extension uses the SoC with it. The same check synthesized and placed both SoCs, five seeds each. The base seeds are 79.00, 81.59, 73.78, 81.39 and 81.91\,MHz, the same values already on record for that core.
+The numbers in this section are the ExtenSilica server record for package \texttt{xtopo} 0.1.0, job \texttt{aaf5f6e3c8164ac1}, with the cycles measured again on that server. Every measured function and the measurement window start on a 4-byte boundary, because on this core the position of the code changes the count. Both functions run in one binary on the lean NEORV32 v1.13.8.2. The compiler, the simulators and the synthesis tools are the pinned set in Section~\ref{sec:artifacts}. One empty call costs 34 cycles and three retired instructions on both sides. The cycles in Table~\ref{tab:cycles} are already net of that empty call. Time is those net cycles divided by the median Fmax of the side named with the reading: the reference uses the SoC without the CFU, the extension uses the SoC with it. The same check synthesized and placed both SoCs, five seeds each. The base seeds are 79.00, 81.59, 73.78, 81.39 and 81.91\,MHz, the same values already on record for that core.
 
 \subsection{Performance}
-Table~\ref{tab:cycles} is the whole call. After the empty call the cycle ratio is $48{,}000/10{,}096 = 4.75$ and the time ratio is $589.753/143.307 = 4.12$. The catalog card rounds the time ratio to one decimal: $4.1\times$.
+Table~\ref{tab:cycles} is the whole call. After the empty call the cycle ratio is $47{,}990/10{,}086 = 4.76$ and the time ratio is $589.630/143.165 = 4.12$. The catalog card rounds the time ratio to one decimal: $4.1\times$.
 
 \begin{table}[t]
 \caption{One $64\times 46$ frame. Cycles are the window minus the empty call.}
@@ -156,8 +156,8 @@ Table~\ref{tab:cycles} is the whole call. After the empty call the cycle ratio i
 \toprule
  & Cycles & Time ($\mu$s) \\
 \midrule
-Fused software & 48{,}000 & 589.753 \\
-\textbf{Xtopo} & \textbf{10{,}096} & \textbf{143.307} \\
+Fused software & 47{,}990 & 589.630 \\
+\textbf{Xtopo} & \textbf{10{,}086} & \textbf{143.165} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -193,10 +193,10 @@ Table~\ref{tab:share} scales the measured per-pixel rate of the $64\times 46$ fr
 \toprule
 Setting & Software & Xtopo \\
 \midrule
-$512^{2}$ at 10\,fps & 52.5\% & 12.8\% \\
-$512^{2}$ at 30\,fps & 157.5\% & 38.3\% \\
-$1024^{2}$ at 10\,fps & 210.1\% & 51.0\% \\
-$1024^{2}$ at 30\,fps & 630.2\% & 153.1\% \\
+$512^{2}$ at 10\,fps & 52.5\% & 12.7\% \\
+$512^{2}$ at 30\,fps & 157.5\% & 38.2\% \\
+$1024^{2}$ at 10\,fps & 210.0\% & 51.0\% \\
+$1024^{2}$ at 30\,fps & 630.0\% & 153.0\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -228,8 +228,11 @@ The client prints \texttt{https://extensilica.com/try/<id>}. That address is the
 The server uses one pinned toolchain. The core is NEORV32 commit \texttt{aed9ee48} (hardware version 1.13.8.2). The compiler is xPack riscv-none-elf-gcc 15.2.0-1. The simulators are Verilator 5.055, from oss-cad-suite 2026-12-10, and GHDL 6.1.0. Synthesis is GHDL 6.1.0 to Verilog, Yosys 0.71+230 and nextpnr-ecp5 0.11.1-152, on a Lattice ECP5 LFE5U-45F in a CABGA381 package, speed grade 6, with a 100\,MHz target and five placement seeds. The SoC is the lean one: RV32IMC, caches off, 16\,KB instruction memory, 8\,KB data memory, CLINT and UART0 on, and the other peripherals off. The reported time is the measured cycles minus one empty call, divided by the median Fmax of the side named with the reading.
 
 % ------------------------------------------------------------------------------------------------
+\section*{Erratum}
+This version replaces the cycle counts of the first version. On this core the position of the code changes the count: a function that starts on a halfword takes other fetches than one that starts on a word. The first version left that position to the linker. Now every function and the measurement window start on a 4-byte boundary, and one empty call costs 34 cycles. After the empty call, the reference goes from 48{,}000 to 47{,}990 cycles and the extension from 10{,}096 to 10{,}086. The times go from 589.753 to 589.630\,$\mu$s and from 143.307 to 143.165\,$\mu$s, and the gain in time stays at 4.1$\times$. The source, the RTL, the area and the Fmax are the same.
+
 \section{Conclusion}
-On NEORV32 v1.13.8.2, one $64\times 46$ frame takes 10{,}096 cycles and 143.307\,$\mu$s with Xtopo, against 48{,}000 cycles and 589.753\,$\mu$s for the fused software on the same core. The time ratio is $4.1\times$. The unit adds 654 LUT4, 535 flip-flops and two block RAMs. Its median Fmax is 70.45\,MHz, with the five seeds between 66.62 and 72.11\,MHz, after a design path that moved the clock from 36.57\,MHz by replacing a per-pixel width compare with a mask computed at configuration. The four counts follow Gray; the paper does not claim a new image method. Future work covers a board measurement including energy, larger frames that fit in external memory, and a return of \insn{tp.bits} if a product needs 64 binary pixels in one instruction.
+On NEORV32 v1.13.8.2, one $64\times 46$ frame takes 10{,}086 cycles and 143.165\,$\mu$s with Xtopo, against 47{,}990 cycles and 589.630\,$\mu$s for the fused software on the same core. The time ratio is $4.1\times$. The unit adds 654 LUT4, 535 flip-flops and two block RAMs. Its median Fmax is 70.45\,MHz, with the five seeds between 66.62 and 72.11\,MHz, after a design path that moved the clock from 36.57\,MHz by replacing a per-pixel width compare with a mask computed at configuration. The four counts follow Gray; the paper does not claim a new image method. Future work covers a board measurement including energy, larger frames that fit in external memory, and a return of \insn{tp.bits} if a product needs 64 binary pixels in one instruction.
 
 % ------------------------------------------------------------------------------------------------
 \section*{Funding and Competing Interests}
