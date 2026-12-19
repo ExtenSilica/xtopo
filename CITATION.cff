@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: Xtopo
-message: "If you use this software, please cite it using the software DOI once the Zenodo draft is published."
+message: "If you use this software, please cite it."
 type: software
 authors:
   - family-names: Pedroni
@@ -10,3 +10,5 @@ authors:
 repository-code: "https://github.com/ExtenSilica/xtopo"
 license: Apache-2.0
 version: 0.2.0
+date-released: 2026-12-19
+doi: 10.5281/zenodo.25222221

@@ -18,7 +18,7 @@ This repository is an engineering record of that unit on NEORV32. It does not cl
 
 `funct3` 010 once held `tp.bits` (64 binary pixels in one instruction). That unit was built in earlier design rounds (+1,414 LUT4, +141 flip-flops; Fmax 37.25 MHz without it and 36.52 MHz with it) and was removed from this version to simplify. The encoding does not complete in the present RTL.
 
-**DOI:** [10.5281/zenodo.25222222](https://doi.org/10.5281/zenodo.25222222) · **Paper:** [10.5281/zenodo.25400624](https://doi.org/10.5281/zenodo.25400624)
+**DOI (all versions):** [10.5281/zenodo.25222221](https://doi.org/10.5281/zenodo.25222221) · **Paper:** [10.5281/zenodo.25400624](https://doi.org/10.5281/zenodo.25400624)
 
 Version 0.2.0 replaces the test image with a synthetic one; the preprint describes 0.1.0.
 
