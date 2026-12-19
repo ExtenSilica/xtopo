@@ -20,6 +20,8 @@ This repository is an engineering record of that unit on NEORV32. It does not cl
 
 **DOI:** [10.5281/zenodo.25222222](https://doi.org/10.5281/zenodo.25222222) · **Paper:** [10.5281/zenodo.25400624](https://doi.org/10.5281/zenodo.25400624)
 
+Version 0.2.0 replaces the test image with a synthetic one; the preprint describes 0.1.0.
+
 Full definition: [`docs/spec.md`](docs/spec.md). The engineering record is [`paper/xtopo-report.pdf`](paper/xtopo-report.pdf); that preprint replaces the two-page record that shipped with release v0.1.0.
 
 ## What is in the package

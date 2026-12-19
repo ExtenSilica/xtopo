@@ -1,6 +1,6 @@
 {
   "name": "xtopo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Four instructions for the foreground count, neighbor counts and 2x2 squares of one binary image. Chi and the perimeter are software. tp.bits was not measured.",
   "author": "ExtenSilica",
   "authors": [
@@ -47,7 +47,7 @@
   "standardStatus": "custom",
   "authority": "ExtenSilica",
   "checksums": {
-    "payload": "sha256:3713f635217864b1559b6bdf39cddc5775a90cbc505714fdd7ad4409efec8c61",
+    "payload": "sha256:2605beaa4cc0a55b20d97adfc94ad55944740b629722843fc9b17908ab33fa70",
     "archive": ""
   }
 }

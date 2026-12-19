@@ -2,7 +2,7 @@
  * xs_ref is the fused software: SWAR compare, mul join, one pass.
  * xs_acc is tp.cfg, tp.px8, tp.eol and tp.get of n, e_h, e_v and f.
  * Chi and the perimeter are computed in store6. tp.bits is future work.
- * The 64x46 crop is a multiple of 64, so the row is eight px8 groups. */
+ * The 64x46 frame is a multiple of 64, so the row is eight px8 groups. */
 #include <stddef.h>
 #include <stdint.h>
 #include "neorv32/cfu.h"

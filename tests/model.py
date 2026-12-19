@@ -12,6 +12,9 @@ from pathlib import Path
 
 W0 = 64
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "examples/neorv32"))
+sys.dont_write_bytecode = True
+from gen_input import T, frame  # noqa: E402
 
 
 def swar_mask(x, t):
@@ -353,15 +356,15 @@ def check_engine():
             raise SystemExit(f"chi/per {w}x{h} t={t} formula {(chi, per)} eng {got}")
 
 
-def real_image():
-    gray = (HERE / "crop.pgm").read_bytes()[len(b"P5\n64 64\n255\n"):]
+def synthetic_image():
+    gray = frame()
     assert len(gray) == 4096
-    t = json.loads((HERE / "expected.json").read_text())["threshold"]
+    t = T
     oracle = topo_pixels(list(gray), 64, t)
     words = topo_words(binarize_words(list(gray), 64, t))
     eng = run_image(list(gray), 64, 64, t, "px8")
     if oracle != words or eng[:4] != oracle:
-        raise SystemExit(f"real image oracle {oracle} words {words} eng {eng}")
+        raise SystemExit(f"synthetic image oracle {oracle} words {words} eng {eng}")
     return {"threshold": t, "n": oracle[0], "eh": oracle[1], "ev": oracle[2],
             "f": oracle[3], "chi": oracle[0] - oracle[1] - oracle[2] + oracle[3],
             "per": 4 * oracle[0] - 2 * (oracle[1] + oracle[2])}
@@ -460,8 +463,8 @@ def write_vectors(path):
         img = [0] * (w * h)
         img[y0 * w + x0] = 255
         images.append((img, w, h, 128))
-    # real crop, plus a row whose width is not a multiple of 8 or 64
-    gray = list((HERE / "crop.pgm").read_bytes()[len(b"P5\n64 64\n255\n"):])
+    # synthetic image, plus a row whose width is not a multiple of 8 or 64
+    gray = list(frame())
     images.append((gray, 64, 64, 156))
     images.append((gray[:64 * 3], 64, 3, 1))
     images.append((gray[:13 * 5], 13, 5, 200))
@@ -488,7 +491,7 @@ def main():
     check_formula()
     check_topology()
     check_engine()
-    meta = real_image()
+    meta = synthetic_image()
     print("model ok", json.dumps(meta))
 
 

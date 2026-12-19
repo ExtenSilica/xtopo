@@ -1,7 +1,7 @@
 n_out=24
 # Same core on both sides: no Zbb, fast shifter, CFU present.
 # xs_ref is the fused software kernel. xs_acc is tp.cfg / tp.px8 / tp.eol / tp.get.
-# The mailbox holds a 64x46 crop, which fits in the 3072 bytes above the linker RAM.
+# The mailbox holds a 64x46 frame, which fits in the 3072 bytes above the linker RAM.
 ref.march=rv32imc_zicsr_zifencei
 ref.xcfu=true
 ref.zbb=false
